@@ -44,6 +44,9 @@ function setup(save={},block=false) {
  };
  context.window=context;
  vm.runInNewContext(source,context);
+ const sounds=[];
+ const play=context.HugSound.play;
+ context.HugSound.play=(id,...args)=>{sounds.push(id);play(id,...args);};
  function find(key){
    const root=els.popup.open?els.popup:els.ui;
    const el=root.nodes.find(el=>el.dataset.do===key);
@@ -52,7 +55,7 @@ function setup(save={},block=false) {
  }
  function event(name,params={}){events[name]({target:document.body,preventDefault:noop,pointerId:1,isPrimary:true,button:0,code:'Space',...params});}
  function advance(n){while(n>0){let delta=Math.min(n,80);n-=delta;tick.now+=delta;frame(tick.now);}}
- return {click:key=>event('click',{target:find(key)}),event,advance,els,document,
+ return {sounds,click:key=>event('click',{target:find(key)}),event,advance,els,document,
  down:(pointerType='touch')=>event('pointerdown',{target:find('catch'),pointerType}),up:()=>event('pointerup')};
 }
 
@@ -110,4 +113,21 @@ test('all 40 memories can be collected',()=>{
  }
  const photos=JSON.parse(save.json).book;assert.equal(Object.keys(photos).length,40);
  g.click('album');assert.match(g.els.ui.html,/40 \/ 40/);
+});
+
+test('landing and reward wait for contact and fire once per round',()=>{
+ for (const [elapsed,kind,delay] of [[5000,'grace',250],[4470,'wobble',250],
+                                      [3100,'early',238],[5810,'late',85]]) {
+  const save={},g=setup(save);
+  g.click('play');g.click('pick.friend.starship');g.click('start');
+  g.advance(820+elapsed);g.down();g.up();g.advance(delay-5);
+  assert.equal(g.sounds.includes(kind),false);
+  assert.equal(JSON.parse(save.json).total,0);
+  g.advance(10);
+  assert.equal(g.sounds.at(-1),kind);
+  assert.equal(JSON.parse(save.json).total,1);
+  g.advance(2200);
+  assert.equal(g.sounds.filter(id=>id===kind).length,1);
+  assert.equal(JSON.parse(save.json).total,1);
+ }
 });

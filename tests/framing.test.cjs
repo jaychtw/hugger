@@ -144,3 +144,28 @@ test('portrait inset stays clear of glides and flips on a small phone', () => {
     }
   }
 });
+
+test('the landing compresses only after a paw reaches the toy', () => {
+  for (const [w,h] of [[1280,720],[390,844]]) {
+    for (const friend of ['dumpling','starship','puppy','kitten','cloud']) {
+      const elapsed = Flight.duration(friend);
+      function frame(after) {
+        sprites.length = paws.length = 0;
+        const state = {screen:'game', hug:'bear', friend, elapsed, result:'grace', after, open:1};
+        Stage.render(context(), w, h, state, elapsed + after);
+        const toy = sprites.find(p => p.id === friend);
+        const hero = sprites.find(p => p.id === 'bear');
+        const gap = Math.min(...paws.map(p => Math.hypot(p.x - toy.x,p.y - toy.y)));
+        return {gap:gap / toy.size, compression:hero.pose.squash};
+      }
+      const at = Flight.impactAt('grace');
+      const approach = frame(.17);
+      assert.ok(approach.gap > .67);
+      assert.equal(approach.compression,0);
+      assert.equal(frame(at-.01).compression,0);
+      const contact = frame(at);
+      assert.ok(contact.gap < .70, friend + ' still out of reach ' + contact.gap);
+      assert.ok(frame(at+.07).compression > .04);
+    }
+  }
+});

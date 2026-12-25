@@ -104,5 +104,13 @@
     return 'grace';
   }
 
-  globalThis.Flight = Object.freeze({ duration, sample, judge });
+  // Seconds after input. Both the landing sound and the compression
+  // start at contact, after the paws have swept in from their open pose.
+  function impactAt(result) {
+    if (result === 'early') return .238;
+    if (result === 'late') return .085;
+    return .25;
+  }
+
+  globalThis.Flight = Object.freeze({ duration, sample, judge, impactAt });
 })();

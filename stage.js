@@ -147,10 +147,13 @@ const Stage=(()=>{
     const ship=friend==='starship',early=kind==='early',late=kind==='late';
     const laugh=early||late,save=kind==='wobble';
     const u=kind?s.after:0,drop=max(0,-z),dir=early?-1:1;
-    const contact=early?.238:.085;
-    const dt=max(0,u-contact),spring=low?0:sin(dt*16)*Math.exp(-6*dt);
-    const gather=smooth(contact,laugh?.92:.65,u);
-    const squeeze=smooth(0,early?.16:.25,u);
+    const impact=Flight.impactAt(kind);
+    const dt=max(0,u-impact),spring=low?0:sin(dt*16)*Math.exp(-6*dt);
+    // The toy starts moving into the embrace before the palms meet.
+    const start=early?impact:.085;
+    const gather=smooth(start,laugh?.92:.65,u);
+    const closure=laugh?(early?.16:.25):impact;
+    const squeeze=smooth(0,closure,u);
     const wobble=save&&!low?sin(dt*11)*Math.exp(-3.2*dt):0;
     const tip=laugh&&!low?sin(PI*gather):0;
     const sway=low?0:sin(T*(laugh?6.9:2.6))*gather;
@@ -191,20 +194,23 @@ const Stage=(()=>{
       const blend=1-smooth(box.y+box.height+.4*inSize,box.y+box.height+.75*inSize,aimY);
       aimX=mix(aimX,cx+min(aimX-cx,max(0,clearance)),blend);
     }
-    const arrive=smooth(0,contact,u);
+    const arrive=smooth(0,start,u);
     const endSize=(laugh?108:114)*unit;
     const size=mix(mix(inSize,maxSize,arrive),endSize,gather);
+    // The near paw scoops under the toy to the right of the head.
+    // Follow that arc before settling back against the chest.
+    const scoop=laugh||low?0:smooth(.07,.27,u)*(1-smooth(.27,.54,u));
     const X=dir*(laugh?57:46)+sway*4+wobble*28;
     const Y=(laugh?-13:-12)+pose.dy;
     const atX=late?cx+84*unit:early?cx:aimX;
     const atY=late?anchor+32*unit:early?top-maxSize*(ship?.397:.282):aimY;
     const arc=low?0:sin(PI*gather);
-    const x=mix(mix(aimX,atX,arrive),cx+X*unit,gather)+dir*unit*(tip*27+arc*(late?5:29));
+    const x=mix(mix(aimX,atX,arrive),cx+X*unit,gather)+dir*unit*(tip*27+arc*(late?5:29)+scoop*(1-miss)*24);
     const y=mix(mix(aimY,atY,arrive),hy+Y*unit,gather)-
       (early?tip*unit*36:0)+unit*10*spring;
     const spin=low?0:Math.atan2(sin(f.angle),cos(f.angle));
     const a=low?0:mix(spin,laugh?dir*(early?.71:2.22):-.26,gather)+dir*tip*.58+wobble*.27;
-    const mood=kind?(laugh?(u>contact+.12?'laugh':'oh'):save&&dt<.5?'oh':'snug'):
+    const mood=kind?(laugh?(u>impact+.12?'laugh':'oh'):save&&dt<.5?'oh':'snug'):
       friend==='dumpling'&&z>.41?'sleep':zone||z<.4?'laugh':f.cue>.6?'oh':'happy';
     const reaction=kind?mood:z<-.12?'oh':z<.54?'laugh':'watch';
     const gaze=low||kind?0:max(-3,min(3,(x-cx)/k*15));
@@ -230,7 +236,7 @@ const Stage=(()=>{
         glint(c,sx,sy,r*2.4);star(c,sx,sy,r,i%3?'#fffbea':'#ffcf53');
       }
     }
-    const fold=early?0:smooth(.25,.64,u);
+    const fold=early?0:smooth(closure,.64,u);
     function arm(side,part){
       const twitch=low?0:sin(T*3+side)*(hug==='frog'?3:1.7);
       const sx=53+side*pose.dx*.77,sy=10+pose.dy;
@@ -241,7 +247,7 @@ const Stage=(()=>{
       // Wrists meet on an early clap. For a catch one forearm slips
       // behind the falling friend, then the near paw tucks under its chin.
       const catchingX=early?26:late?68:82;
-      const catchingY=early?21:late?38:-68;
+      const catchingY=early?21:late?38:(side<0?-57:-82);
       const palmX=laugh?66:side<0?-24:(ship?65:73);
       const palmY=laugh?51:side<0?46:42;
       const tuck=early?closed:fold;
@@ -260,7 +266,7 @@ const Stage=(()=>{
     if(squeeze>.29){
       c.save();c.globalAlpha=smooth(.29,.83,squeeze);
       arm(1,'sleeve');
-      if(!laugh)c.globalAlpha*=smooth(0,.32,fold);
+      if(!laugh)c.globalAlpha*=smooth(0,.14,fold);
       arm(-1,'sleeve');
       c.restore();
     }

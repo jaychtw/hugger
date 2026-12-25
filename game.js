@@ -329,7 +329,7 @@ function update(now){
  if(s.screen!=='game')return;
  if(s.result){
    const before=s.after;s.after+=dt;
-   if(!contact&&s.after>=(s.result==='early'?.238:.085))land();
+   if(!contact&&s.after>=Flight.impactAt(s.result))land();
    if(before<1.45&&s.after>=1.45){
      controls();
      if(reward)fx('unlock');else if(roundPhoto)fx('photo');
