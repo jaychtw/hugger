@@ -40,12 +40,18 @@ const Stage=(()=>{
     c.save();c.translate(x,y);
     if(id==='dumpling'||id==='starship'){
       const ship=id==='starship';
-      for(let i=0;i<10;i++){
-        const d=(i%5)/4,dir=i<5?-1:1;
-        c.globalAlpha=v*(.9-d*.38);
-        const X=dir*s*(ship?.1+d*.24:.21+d*.22);
-        const Y=s*(ship?.44+d*.17:-.24-d*.2)+s*.03*sin(t*12+i);
-        disk(c,X,Y,s*(.055+d*.035),ship&&i%5===0?'#ffe68a':'#fffef5');
+      for(let dir of [-1,1]){
+        const px=dir*s*(ship?.17:.32),py=s*(ship?.54:.39)+s*.022*sin(t*11+dir);
+        c.globalAlpha=v*.8;
+        c.lineWidth=s*.021;c.lineCap='round';c.strokeStyle=ship?'#ffdf87':'#fffdef';
+        c.beginPath();c.moveTo(px*.63,py-.112*s);c.lineTo(px,py);c.stroke();
+        for(let i=0;i<6;i++){
+          const theta=i*tau/6;
+          const X=px+dir*s*(.052*cos(theta)+.038);
+          const Y=py+s*.044*sin(theta);
+          disk(c,X,Y,s*(.045+.012*(i%2)),i<3?'#edeff5':'#fffdf4');
+        }
+        disk(c,px+.04*s*dir,py,s*.059,'#fffdf4');
       }
     }else if(id==='puppy'){
       for(let i of [-1,1])Plush.heart(c,i*s*.39,-s*.28,s*v*.09,i*.29);
@@ -85,148 +91,188 @@ const Stage=(()=>{
     }
     c.restore();
   }
-  function sideView(c,w,h,state,f,zone){
-    const compact=w<610||w<h*.88;
-    const height=min(compact?178:254,h*(compact?.235:.323),w*.435);
-    const width=height*.48,x=w-width-max(state.right||0,10,min(32,w*.024)),top=max(state.safe+55,h*.118);
-    const level=height*.68,span=height*.525;
-    c.save();c.translate(x,top);
-    c.beginPath();c.roundRect(0,0,width,height,width*.45);
-    c.fillStyle='#fff7dfed';c.strokeStyle='#8e5733';c.lineWidth=2.6;
-    c.fill();c.stroke();c.save();c.clip();
-    const off=width*.5;
-    const g=c.createLinearGradient(0,0,0,height);
-    g.addColorStop(0,'#6cc5e5');g.addColorStop(1,'#ffeac9');
-    c.beginPath();c.roundRect(5,5,width-10,height-10,width*.435);
-    c.fillStyle=g;c.fill();c.clip();
-    c.fillStyle=zone?'#ff9c73':'#ffdc89';
-    c.fillRect(0,level-span*.1,width,span*.2);
-    c.setLineDash([2.5,4]);c.lineWidth=2;c.strokeStyle='#5d483278';c.beginPath();
-    c.moveTo(off,height*.085);c.lineTo(off,level);c.stroke();c.setLineDash([]);
-    for(const i of [-1,1]){
-      const sx=off+width*i*.34;
-      Plush.heart(c,sx,level,zone?width*.089:width*.066);
-    }
-    Plush.draw(c,state.hug,off,height*.84,width*.56,0,0,'happy');
-    Plush.draw(c,state.friend,off+width*.4*f.x,level-span*f.z,width*.45,state.low?0:sin(f.angle)*.15,0,'happy');
-    c.restore();c.restore();
-  }
-  // The observer stays below the catch. Two linked paws, a face and the
-  // approaching toy share one continuous view, even during the roll.
-  function render(c,w,h,s,t){
-    const {hug,friend,low,screen,result:kind,after}=s;
-    const T=low?0:t,k=min(w,h),cx=w/2;
-    c.clearRect(0,0,w,h);
-    Breeze.draw(c,w,h,T,screen==='home',low);
-    if(screen!=='game')return;
-    const f=Flight.sample(friend,s.elapsed),z=f.z;
-    const zone=!kind&&Flight.judge(friend,s.elapsed)==='grace';
-    const early=kind==='early',late=kind==='late',laugh=early||late;
-    const u=kind?after:0;
-    const grab=kind?smooth(0,early?.154:.176,u):0;
-    const gather=kind?smooth(early?.24:.074,laugh?.63:.56,u):0;
-    const impact=kind?max(0,u-(early?.238:.085)):0;
-    const spring=low?0:sin(impact*17)*Math.exp(-6*impact);
-    const sway=low?0:sin(T*2.6)*(laugh?.083:.055)*gather;
-    const tilt=kind==='wobble'&&!low?.52*sin(impact*11)*Math.exp(-3.2*impact):0;
-    const direction=early?-1:1;
-    const roll=laugh&&!low?direction*tau*smooth(.37,1.39,u):0;
-    const settle=sin(PI*gather);
-    const resultSize=min(h*.66,w*.96);
-    const heroSize=min(h*.43,w*.639);
-    const scale=min(h*.344,w*.481)*(friend==='kitten'?.93:1);
-    const ny=h*(w<h*.79?.68:.665),cy=h*.474;
-    const lift=heroSize*(.57+.076*s.open);
-    const approach=1-clamp(z);
-    // The landing point is just above the hugger's forehead. On very
-    // tall screens the open sky takes up the extra vertical distance.
-    const high=h*min(.295,(w<=h?.232:.20)+max(0,h/w-1)*.04);
-    const landing=ny-heroSize*.79;
-    const bob=sin(T*2.82)*heroSize*.009;
-    const cameraLift=low?0:resultSize*(spring*.044+settle*(laugh?-.048:.035));
-    const anchorY=cy+(low?0:gather*resultSize*(laugh?Math.abs(sin(8*T))*.025:sin(3*T)*.014));
-    const body=mix(heroSize,(laugh?.792:.84)*resultSize,gather);
-    const angle=mix(0,laugh?-direction*.61:.14,gather);
-    const drop=max(0,-z);
-    const preX=cx+f.x*k*.12-heroSize*.08*smooth(.09,.45,drop);
-    const preY=ny+bob-.02*heroSize*s.open;
-    const endX=cx-(laugh?direction*.138:.118)*resultSize;
-    const endY=anchorY+(laugh?.045:-.043)*resultSize;
-    const hx=mix(preX,endX,gather)-(laugh?0:grab*(1-gather)*heroSize*.20);
-    const hy=mix(preY,endY,gather)+cameraLift;
-    const destX=cx+(laugh?direction*.19:.158)*resultSize;
-    const destY=anchorY+(laugh?-.012:.103)*resultSize;
-    const aimX=cx+f.x*k+heroSize*.305*smooth(.09,.45,drop);
-    const aimY=mix(high,landing,approach)+f.y*k+drop*heroSize*.73;
-    const at=early?smooth(0,.238,u):grab;
-    let x=mix(aimX,cx+(late?.34:early?0:.048)*heroSize,at);
-    let y=mix(aimY,late?ny+heroSize*.09:ny-heroSize*(early?.837:.73),at);
-    x=mix(x,destX,gather);
-    y=mix(y,destY,gather)+cameraLift-(low||!early?0:k*.095*settle);
-    const size=mix(mix(scale*(.36+.64*approach**1.55),scale,at),
-      resultSize*(laugh?.618:.575),gather);
-    const spin=low?0:Math.atan2(sin(f.angle),cos(f.angle));
-    const a=mix(spin,low?0:laugh?direction*(early?.72:2.24):-.19,gather);
-    const mood=kind?(laugh?(u>.34?'laugh':'oh'):kind==='wobble'?'happy':'snug'):
-      friend==='dumpling'&&z>.21?'sleep':zone?'laugh':f.cue>.6?'oh':'happy';
-    const reaction=kind?mood:'watch';
-
+  function sky(c,w,h,T,sky){
     c.save();
-    if(kind){
-      c.translate(cx,cy);c.rotate(roll+tilt+sway);c.translate(-cx,-cy);
-    }
-    glint(c,hx,hy,body*.79);
-    if(!kind)glint(c,x,y,size*.72);
-    if(zone){
-      c.save();c.translate(x,y);c.rotate(T*.45);
-      for(let i=0;i<12;i++){
-        const p=i*tau/12;
-        star(c,cos(p)*size*.525,sin(p)*size*.491,size*(.033+.01*sin(T*8+i)));
-      }c.restore();
-    }
-    const gaze=low||kind?0:max(-3.5,min(3.5,(x-hx)/k*16));
-    Plush.draw(c,hug,hx,hy,body,angle,T,reaction,1-spring*.065,true,gaze);
-    if(!kind)trail(c,friend,x,y,size,f,T);
-    const paw=(side,part)=>{
-        const flex=sin(T*3+side)*(hug==='frog'?4:2);
-        const spread=(hug==='frog'?105:99)+16*s.open;
-        const farX=spread+flex,farY=-200*lift/heroSize+flex;
-        // Convert the moving contact point to shoulder-local coordinates.
-        const offset=(side*(x-hx)+scale*(friend==='starship'?.282:.355))*200/body;
-        const level=(early?-116:late?20:-111);
-        const shutX=early?24:max(8,offset);
-        const reach=mix(farX,shutX,grab);
-        const raised=mix(farY,level,grab);
-        const holdX=side<0?-35:(friend==='starship'?96:110);
-        const end=side<0?62:45;
-        const scoop=smooth(0,1,gather);
-        const wx=mix(reach,laugh?72:holdX,scoop);
-        const wy=mix(raised,laugh?18:end,gather)+(laugh?0:21*settle);
-        const ex=mix(mix(83+6*s.open,82,grab),laugh?55:side<0?54:89,gather);
-        const ey=mix(-1+flex,side<0?38:24,gather);
-        const turn=mix(-.23-.12*s.open,-1.05,grab);
-        Plush.reach(c,hug,hx,hy,body,angle,side,{
-          wx,wy,ex,ey,turn:mix(turn,laugh?.72:side<0?-1.47:-1.99,gather),
-          roll:laugh?grab*(1-gather):grab, curl:gather
-        },part);
-    };
-    if(laugh){paw(-1);paw(1);}else paw(1,'sleeve');
-    Plush.draw(c,friend,x,y,size,a,T,mood,low?1:mix(f.stretch,1,gather)*(1-spring*.19));
-    if(!laugh){paw(-1);paw(1,'mitt');}
-    if(kind&&gather>.18){
-      const r=resultSize*smooth(.18,1,gather);
-      if(laugh){
-        Plush.heart(c,cx-.01*r,anchorY-.277*r,.066*r,-.23);
-        star(c,cx-.4*r,anchorY-.24*r,.037*r);
-        star(c,cx+.417*r,anchorY+.245*r,.036*r);
-      }else{
-        Plush.heart(c,cx+.26*r,anchorY-.267*r,.071*r,.2);
-        Plush.heart(c,cx+.38*r,anchorY-.178*r,.041*r,.36,'#ff9896');
+    const wash=c.createLinearGradient(0,0,0,h),day=!sky||sky==='morning';
+    wash.addColorStop(0,day?'#fff2cd3c':'#ffdd9312');
+    wash.addColorStop(.58,day?'#fff0b74f':'#ffebc51a');
+    wash.addColorStop(1,day?'#ffd69361':'#ffe8bf22');
+    c.fillStyle=wash;c.fillRect(0,0,w,h);
+    if(day){
+      for(const i of [0,1,2]){
+        const x=w*(.075+i*.049);
+        const g=c.createLinearGradient(x,0,x+.46*w,h*.85);
+        g.addColorStop(0,'#fff8d917');g.addColorStop(1,'#fffff100');
+        c.fillStyle=g;c.beginPath();c.moveTo(x,0);c.lineTo(x+w*(i===1?.012:.032),0);
+        c.lineTo(x+w*.52,h*.86);c.lineTo(x+w*.29,h*.86);c.fill();
       }
     }
+    const k=min(w,h);
+    for(let i=0;i<11;i++){
+      const phase=i*2.4+T*.51;
+      const x=w*(.5+(i%2?1:-1)*(.156+.29*(i*.315%1)))+k*.045*cos(phase);
+      const y=h*((i*.397+T*.026)%1.2-.12);
+      c.save();c.translate(x,y);c.rotate(.53+sin(phase)*1.4);
+      const r=k*(.009+.006*(i%3)*.5);
+      if(i%3===1){
+        c.strokeStyle='#fffce7ce';c.lineWidth=r*.09;c.beginPath();
+        for(let j=0;j<13;j++){
+          const a=j*.19-1.16;
+          c.moveTo(0,0);c.lineTo(r*sin(a),-r*cos(a));
+        }
+        c.moveTo(0,0);c.quadraticCurveTo(-r*.3,r,r*.2,2*r);c.stroke();
+        disk(c,r*.2,2*r,r*.14,'#cba45caa');
+      }else{
+        c.fillStyle=i%3?'#b4923c96':'#749349a0';c.beginPath();
+        c.moveTo(-r,0);c.quadraticCurveTo(-r*.3,.74*r,1.28*r,-r*.55);
+        c.quadraticCurveTo(.36*r,.91*r,-r,0);c.fill();
+        c.strokeStyle='#e7c95dbb';c.lineWidth=.07*r;c.stroke();
+      }
+      c.restore();
+    }
     c.restore();
-    if(kind)burst(c,cx,cy,k*.79,u-(early?.16:0),laugh,low);
-    if(!kind&&s.assist)sideView(c,w,h,s,f,zone);
+  }
+
+  function render(c,w,h,s,t){
+    if(w<=0||h<=0)return;
+    const {hug,friend,low,screen,result:kind}=s;
+    const T=low?0:t,k=min(w,h),cx=w/2;
+    c.clearRect(0,0,w,h);
+    if(screen==='game')sky(c,w,h,T,s.sky);
+    Breeze.draw(c,w,h,T,screen==='home',low);
+    if(screen!=='game')return;
+
+    const f=Flight.sample(friend,s.elapsed),z=f.z;
+    const zone=!kind&&Flight.judge(friend,s.elapsed)==='grace';
+    const ship=friend==='starship',early=kind==='early',late=kind==='late';
+    const laugh=early||late,save=kind==='wobble';
+    const u=kind?s.after:0,drop=max(0,-z),dir=early?-1:1;
+    const contact=early?.238:.085;
+    const dt=max(0,u-contact),spring=low?0:sin(dt*16)*Math.exp(-6*dt);
+    const gather=smooth(contact,laugh?.92:.65,u);
+    const squeeze=smooth(0,early?.16:.25,u);
+    const wobble=save&&!low?sin(dt*11)*Math.exp(-3.2*dt):0;
+    const tip=laugh&&!low?sin(PI*gather):0;
+    const sway=low?0:sin(T*(laugh?6.9:2.6))*gather;
+    const narrow=1-smooth(.75,1.33,w/h);
+    // Project a fixed shoulder span into a narrower horizontal field on phones.
+    // The nearer belly grows down through the crop. No seated sprite or feet.
+    const tall=1-smooth(.49,.94,w/h);
+    const zoom=low?0:smooth(.34,1.28,u);
+    const lens=min(h/380,w/(506-77*narrow));
+    const unit=lens*(1+zoom*(.18*narrow+.43*tall)),body=200*unit;
+    const anchor=h*(.705+.025*narrow+.016*tall);
+    const rise=min(h*.127,lens*105)*zoom;
+    const hy=anchor-rise;
+    const rest=low?0:sin(T*2.67)*1.25;
+    const pose={
+      depth:(h-hy)/unit,
+      dx:mix(f.x*16,-dir*(laugh?36:26),gather)+sway*4-wobble*25-dir*tip*14,
+      dy:rest-2*s.open+spring*16+tip*26+(laugh?7*Math.abs(sway):2*sway),
+      lean:mix(f.x*.18,dir*(laugh?-.28:.16),gather)+wobble*.29-dir*tip*.43+sway*.045,
+      squash:spring*.13
+    };
+
+    // The toy grows as it approaches. Keep a clear sliver of sky above
+    // the tallest ears and antenna at the exact braking point.
+    const approach=clamp(1-z),maxSize=lens*(ship?107:117);
+    const top=anchor-(hug==='robot'?112:hug==='frog'?108:hug==='panda'?106:96)*lens;
+    const first=max(h*.084,(s.safe||0)+maxSize*.19);
+    const brake=top-(ship?.522:.427)*maxSize-3*lens;
+    const miss=smooth(.1,.395,drop);
+    const aimY=mix(first,brake,approach)+f.y*k+miss*(anchor-brake+unit*28);
+    const inSize=maxSize*(.36+.64*approach**1.14);
+    // Keep the gliding kitten and cloud clear of the inset without
+    // changing their altitude or jumping when the assist is toggled.
+    let aimX=cx+f.x*k*(1-.35*narrow)+unit*84*smooth(.1,.305,drop);
+    if(w<=h && aimX>cx && !miss){
+      const box=Profile.bounds(w,h,s);
+      const clearance=box.x-cx-inSize*.50-4;
+      const blend=1-smooth(box.y+box.height+.4*inSize,box.y+box.height+.75*inSize,aimY);
+      aimX=mix(aimX,cx+min(aimX-cx,max(0,clearance)),blend);
+    }
+    const arrive=smooth(0,contact,u);
+    const endSize=(laugh?108:114)*unit;
+    const size=mix(mix(inSize,maxSize,arrive),endSize,gather);
+    const X=dir*(laugh?57:46)+sway*4+wobble*28;
+    const Y=(laugh?-13:-12)+pose.dy;
+    const atX=late?cx+84*unit:early?cx:aimX;
+    const atY=late?anchor+32*unit:early?top-maxSize*(ship?.397:.282):aimY;
+    const arc=low?0:sin(PI*gather);
+    const x=mix(mix(aimX,atX,arrive),cx+X*unit,gather)+dir*unit*(tip*27+arc*(late?5:29));
+    const y=mix(mix(aimY,atY,arrive),hy+Y*unit,gather)-
+      (early?tip*unit*36:0)+unit*10*spring;
+    const spin=low?0:Math.atan2(sin(f.angle),cos(f.angle));
+    const a=low?0:mix(spin,laugh?dir*(early?.71:2.22):-.26,gather)+dir*tip*.58+wobble*.27;
+    const mood=kind?(laugh?(u>contact+.12?'laugh':'oh'):save&&dt<.5?'oh':'snug'):
+      friend==='dumpling'&&z>.41?'sleep':zone||z<.4?'laugh':f.cue>.6?'oh':'happy';
+    const reaction=kind?mood:z<-.12?'oh':z<.54?'laugh':'watch';
+    const gaze=low||kind?0:max(-3,min(3,(x-cx)/k*15));
+
+    glint(c,cx,hy-30*unit,body*.8);
+    if(kind)burst(c,cx,hy-32*unit,unit*205,dt,laugh,low);
+    if(!kind){
+      glint(c,x,y,size*.68);
+      if(!low){
+        c.save();c.strokeStyle='#fffce66b';c.lineCap='round';
+        for(let i=0;i<7;i++){
+          const px=x+(i-3)*size*.086,py=y-size*(.36+.05*sin(i*7+T*4));
+          c.lineWidth=size*.008;c.beginPath();c.moveTo(px,py);
+          c.lineTo(px,py-size*(.055+i%3*.075));c.stroke();
+        }
+        c.restore();
+      }
+      trail(c,friend,x,y,size,f,T);
+      for(let i=0;i<8;i++){
+        const p=i*tau/8+(low?0:.09*sin(T*3));
+        const r=size*(zone?.036:.018)*(1+.34*sin(T*6+i*9));
+        const sx=x+cos(p)*size*.529,sy=y+sin(p)*size*.452;
+        glint(c,sx,sy,r*2.4);star(c,sx,sy,r,i%3?'#fffbea':'#ffcf53');
+      }
+    }
+    const fold=early?0:smooth(.25,.64,u);
+    function arm(side,part){
+      const twitch=low?0:sin(T*3+side)*(hug==='frog'?3:1.7);
+      const sx=53+side*pose.dx*.77,sy=10+pose.dy;
+      const spread=180-30*narrow+10*s.open+(hug==='frog'?3:hug==='robot'?-5:0);
+      const farX=spread+twitch,farY=-70+twitch-9*s.open+rest+(hug==='frog'?-7:0);
+      const closed=smooth(.02,.45,gather);
+      const roll=squeeze;
+      // Wrists meet on an early clap. For a catch one forearm slips
+      // behind the falling friend, then the near paw tucks under its chin.
+      const catchingX=early?26:late?68:82;
+      const catchingY=early?21:late?38:-68;
+      const palmX=laugh?66:side<0?-24:(ship?65:73);
+      const palmY=laugh?51:side<0?46:42;
+      const tuck=early?closed:fold;
+      const track=low||laugh?0:sin(PI*tuck);
+      const nearX=mix(catchingX,palmX,tuck)+side*(wobble*27+sway*4+track*18);
+      const nearY=mix(catchingY,palmY,tuck)+pose.dy+wobble*side*23+track*(side<0?46:12);
+      const wx=mix(farX,nearX,roll),wy=mix(farY,nearY,roll);
+      const ex=mix((sx+farX)/2+11,(side<0?80:117)+side*pose.dx*.56,roll);
+      const ey=mix((sy+farY)/2+16,(early?38:late?31:-6)+(laugh?36:69)*tuck+pose.dy,roll);
+      const turn=mix(.85+.03*twitch,early?-.33:-.55,roll)-.89*tuck;
+      Plush.reach(c,hug,cx,hy,body,0,side,{sx,sy,ex,ey,wx,wy,turn,roll},part);
+    }
+    for(const i of [-1,1])arm(i,'sleeve');
+    Plush.draw(c,hug,cx,hy,body,0,T,reaction,1,true,gaze,pose);
+    // Bring the bent arms into the foreground once they cross the chest.
+    if(squeeze>.29){
+      c.save();c.globalAlpha=smooth(.29,.83,squeeze);
+      arm(1,'sleeve');
+      if(!laugh)c.globalAlpha*=smooth(0,.32,fold);
+      arm(-1,'sleeve');
+      c.restore();
+    }
+    if(laugh||!kind)for(const i of [-1,1])arm(i,'mitt');
+    else arm(1,'mitt');
+    Plush.draw(c,friend,x,y,size,a,T,mood,low?1:mix(f.stretch,1,gather)*(1-spring*.18));
+    if(kind&&!laugh)arm(-1,'mitt');
+    if(kind){
+      const r=unit*smooth(.18,1,gather);
+      Plush.heart(c,cx+dir*63*unit,hy-90*unit,13*r,.2*dir);
+      Plush.heart(c,cx+dir*85*unit,hy-78*unit,8*r,.32*dir,'#ff9896');
+    }else if(s.assist)Profile.draw(c,w,h,s,f,zone);
   }
   return {render,pair};
 })();

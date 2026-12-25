@@ -13,7 +13,7 @@ const names={
  mute:['Mute','靜音'],sound:['Turn sound on','開啟音效'],volume:['Volume','音量'],assist:['Side view','側面小視窗'],low:['Reduce motion','減少動態效果'],
  choose:['Pick a pair','選擇夥伴'],hug:['Your hugger','你的角色'],friend:['Falling friend','從天而降的夥伴'],sky:['Sky','天空'],
  start:['Look up!','抬頭看！'],resume:['Resume','繼續'],again:['Again','再一次'],next:['Next friend','下一位'],change:['Change pair','更換夥伴'],
- tap:['Tap or press Space to hug','點一下或按空白鍵擁抱'],hold:['Release when you see the heart','看到愛心就放開'],now:['Hug now!','快抱住！'],release:['Let go!','放開！'],
+ tap:['Tap or press Space to hug','點一下或按空白鍵擁抱'],hold:['Release on the heart','看到愛心就放開'],now:['Hug now!','快抱住！'],release:['Let go!','放開！'],
  new:['New photo','新照片'],tumble:['Joyful Tumble','歡樂翻滾'],pair:['Play this pair','一起玩'],restart:['Restart','重新開始']
 };
 const hints={
@@ -176,7 +176,7 @@ function controls(){
    speak(name(s.result)+' '+message+' '+extra);
  }else{
    ui.innerHTML=`<button class="surface" id="catch" data-do="catch" aria-label="${name('tap')}"></button>
-   <div class="readout sticker">${name(s.friend)}<small>${cue()}</small></div>
+   <div class="sr">${name(s.friend)}<small>${cue()}</small></div>
    <header>${round('pause')}<div class="row">${audioButton()}${round('assist',icon('assist'),name('assist'),`aria-pressed="${s.assist}"`)}</div></header>
    <div class="hint" id="hint"></div>`;
    hint();
@@ -188,7 +188,9 @@ function hint(){
  const msg=zone?(held!==null?'release':'now'):(held!==null?'hold':'tap');
  if(el.dataset.msg!==msg){
    el.dataset.msg=msg;el.classList.toggle('now',zone);
-   el.innerHTML=(zone?icon('heart'):'')+name(msg);
+   el.innerHTML=msg==='tap'
+     ? (matchMedia('(pointer:coarse)').matches?say('Tap to hug','點一下抱抱'):say('<span>[ SPACE ]</span> HUG','<span>[ 空白鍵 ]</span> 抱抱'))
+     : (zone?icon('heart'):'')+name(msg);
    if(zone)speak(name(msg));
  }
 }
@@ -221,7 +223,7 @@ function showPanel(kind,focus){
  const toggle=key=>`<div class="setting"><span>${name(key)}</span><button data-do="${key}" class="cream" aria-label="${name(key)}" aria-pressed="${!!s[key]}">${name(s[key]?'on':'off')}</button></div>`;
  if(kind==='help'){
   html=`<div class="demo">${sprite('starship') }${icon('next')}${icon('heart')}${icon('next')}${sprite('bear')}</div>
-  <p>${say('Watch your friend float down between the raised paws. When the heart appears, tap the sky or press Space.','看著夥伴慢慢降落到雙臂之間。愛心出現時，點一下天空或按空白鍵。')}</p>
+  <p>${say('Watch your friend slow down above the hugger. When the heart appears, tap the sky or press Space.','看著夥伴在頭頂上方慢慢停下來。愛心出現時，點一下天空或按空白鍵。')}</p>
   <p>${say('Hold to spread the hugger’s paws, then release on the heart. The golden stripe in the side view marks the same moment.','按住讓角色張開雙臂，看到愛心再放開。側面小視窗裡的金色帶子就是擁抱的時機。')}</p>
   <p>${say('Too soon or too late? Enjoy a tumble! Every round brings a new friend or sky a little closer.','太早或太晚都會一起笑著翻滾！多玩幾次就能解鎖新夥伴和天空。')}</p>
   <div class="row">${btn('yes','primary')}</div>`;
@@ -356,6 +358,7 @@ function resize(){
  ctx.setTransform(pixel,0,0,pixel,0,0);
  const edges=getComputedStyle(ui.querySelector('header')||ui);
  s.safe=parseFloat(edges.top)||12;s.right=parseFloat(edges.right)||0;
+ s.bottom=parseFloat(getComputedStyle(ui).getPropertyValue?.('--bottom'))||0;
  dirty=true;
 }
 function begin(token){

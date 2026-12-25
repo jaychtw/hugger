@@ -4,7 +4,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=process.env.HUGGER_HTML
  ? Array.from(fs.readFileSync(process.env.HUGGER_HTML,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g),m=>m[1]).join('\n')
- : ['flight','plush','breeze','stage','sound','game'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n');
+ : ['flight','plush','breeze','profile','stage','sound','game'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n');
 
 function setup(save={},block=false) {
  const events={},els={},tick={now:100},noop=()=>{};
