@@ -65,19 +65,21 @@ const Plush = (() => {
     place(x,y,0,w/10,h/6);
     line('M-6 2L-3 -2 M-1 2L2 -2 M4 2L7 -2','#ed6352a8',1.25);end();
   }
-  function eye(mood,t){
+  function eye(mood,t,look=0){
+    const dy=mood==='watch'?-3:0;
     if(mood==='laugh')line('M-8 1Q0 -11 8 1',bean,4.3);
     else if(mood==='snug'||mood==='sleep'||sin(t*1.9)>.994)line('M-8 0Q0 8 8 0',bean,3.4);
     else{
+      place(look,dy);
       const wide=mood==='oh'?1.18:1;
       oval(0,0,7.7*wide,9.8*wide,grad(['#321711','#54291c','#924021'],0,-9,0,10),bean,1.25);
-      oval(-2,-4,3.2,3.3,'#fff');oval(2,5,1.6,1.5,'#ffca8b');
+      oval(-2,-4,3.2,3.3,'#fff');oval(2,5,1.6,1.5,'#ffca8b');end();
     }
   }
-  function face(x,y,s,mood,t,nose=false){
+  function face(x,y,s,mood,t,nose=false,look=0){
     place(x,y,0,s);
-    pair(()=>{
-      cheek(42,13,11.7,7.7);place(28,0);eye(mood,t);end();
+    pair(i=>{
+      cheek(42,13,11.7,7.7);place(28,0);eye(mood,t,i*look);end();
       if(mood==='oh')line('M23 -19Q28 -23 33 -20',bean,2.5);
     });
     if(nose){
@@ -204,7 +206,8 @@ const Plush = (() => {
     oval(0,3,9,8.5,color);
     oval(-10,-6,4.4,4.7,color); oval(0,-11,4.7,4.7,color);oval(10,-6,4.4,4.7,color);
   }
-  function hugger(type,t,mood,hugging){
+  function hugger(type,t,mood,hugging,look){
+    const watching=mood==='watch';
     const f=coat(type,-85,119), base=tint(type),metal=type==='robot';
     if(type==='panda') {
       const tail='M20 52Q82 83 75 12';line(tail,ink,36);line(tail,'#f37830',30);
@@ -226,12 +229,12 @@ const Plush = (() => {
       path('M-45 6Q-46 31 4 38Q19 41 41 12Z',coat(color,11,31),ink,2.5);
       oval(21,30,11,10,coat(color,20,19),ink,2);
     }
-    place(0,-23,.06*sin(t*2));
+    place(0,watching?-25:-23,.045*sin(t*2)+.014*look);
     if(type==='frog'){
       path('M-66 8Q-70 -11 -48 -30C-59 -80 -3 -78 0 -48C6 -78 56 -79 51 -28Q74 -9 68 14C60 64 -60 63 -66 8Z',f,ink,3.4);
       oval(0,23,54,21,'#f7ffca');
-      pair(()=>{oval(28,-39,17,18,'#ffffe9');place(28,-39);eye(mood,t);end();cheek(44,3,12,8);});
-      if(mood==='laugh'||mood==='happy')path('M-26 1Q0 7 26 1Q0 53 -26 1','#ff7565',ink);
+      pair(i=>{oval(28,-39,17,18,'#ffffe9');place(28,-39);eye(mood,t,i*look);end();cheek(44,3,12,8);});
+      if(watching||mood==='laugh'||mood==='happy')path('M-26 1Q0 7 26 1Q0 53 -26 1','#ff7565',ink);
       else line('M-31 0Q0 24 31 0',bean,3);
       star(51,-50,12);
     } else if(metal){
@@ -239,10 +242,10 @@ const Plush = (() => {
       pair(()=>box(48,-23,21,43,9,coat('mint',-23,42),ink));
       box(-60,-47,120,90,30,f,ink,3.5);
       box(-51,-34,102,63,24,'#423042',ink);
-      pair(()=>{
+      pair(i=>{
         if(mood==='snug')line('M14 -8Q20 1 28 -8','#97ffda',4);
         else if(mood==='laugh')line('M14 -7Q20 -18 28 -7','#97ffda',4);
-        else box(16,-15,10,17,5,'#97ffda');
+        else box(16+i*look,watching?-20:-15,10,17,5,'#97ffda');
         oval(31,6,8,4,'#f68e81');
       });line('M-9 4Q0 19 9 4','#ffe29f',3.8);
       line('M-44 -33Q-39 -40 -26 -40','#ffffd8',3.4);
@@ -266,7 +269,7 @@ const Plush = (() => {
         });
       }else pair(()=>line('M21 -16Q26 -20 32 -17',ink,2.7));
       oval(0,17,26,24,vanilla);
-      face(0,1,.96,mood,t,true);
+      face(0,watching?-2:1,.96,mood,t,true,look);
     }
     end();if(hugging)return;
     pair(i=>{
@@ -276,52 +279,76 @@ const Plush = (() => {
     });
   }
   const friends={dumpling,kitten,cloud,puppy,starship};
-  function draw(ctx,id,x,y,size,angle=0,t=0,mood='happy',stretch=1,hugging=false) {
+  function draw(ctx,id,x,y,size,angle=0,t=0,mood='happy',stretch=1,hugging=false,look=0) {
     set(ctx);place(x,y,angle,size/200/Math.sqrt(stretch),size/200*stretch);
-    if(friends[id])friends[id](t,mood);else hugger(id,t,mood,hugging);
+    if(friends[id])friends[id](t,mood);else hugger(id,t,mood,hugging,look);
     end();
   }
-  // Draw the arm at its actual reach. Pivot the wrist independently at the tip.
-  function arm(ctx,type,bx,by,x,y,w,side,close,t){
+  // Arms in body coordinates. Shoulder, elbow and wrist stay attached while
+  // the paw rolls from pads-forward to a closed mitt around the plush.
+  function reach(ctx,type,x,y,size,angle,side,pose,part='all'){
     set(ctx);
-    const base=tint(type), metal=type==='robot', green=type==='frog';
-    const len=Math.hypot(x-bx,y-by),scale=w/100;
-    const angle=Math.atan2(x-bx,by-y);
-    place(x,y,angle,side*scale,scale);
-    c.beginPath();
-    const h=len/scale;
-    c.moveTo(-39,-1);c.bezierCurveTo(-52,h*.3,-74,h*.7,-66,h+100);
-    c.lineTo(61,h+100);c.bezierCurveTo(72,h*.67,31,h*.19,40,-2);
-    paint(grad([fur[base][2],fur[base][1],fur[base][0]],-52,0,38,10),ink,3);
-    c.save();c.clip();
-    if(metal){
-      for(let i=52;i<h;i+=46){
-        place(0,i);
-        line('M-72 0Q-15 22 70 2',ink,10);line('M-72 0Q-15 22 70 2','#6693a1',6);end();
+    place(x,y,angle,side*size/200,size/200);
+    const {wx,wy,ex,ey,roll,turn,curl}=pose;
+    const base=tint(type),metal=type==='robot',green=type==='frog';
+    const thick=(green?32:metal?34:39)-curl*6;
+    const startX=37,startY=33;
+    const sleeve=grad(fur[base],ex-14,ey-26,ex+7,ey+39);
+    // Two quadratic arcs meet at the elbow.
+    function stroke(color,width){
+      c.beginPath();c.moveTo(startX,startY);
+      c.quadraticCurveTo(ex,ey+(startY-ey)*.27,ex,ey);
+      c.quadraticCurveTo(ex+(wx-ex)*(.14+.23*curl),ey+(wy-ey)*.59+curl*11,wx,wy);
+      c.lineWidth=width;c.strokeStyle=color;c.stroke();
+    }
+    if(part!=='mitt'){
+      stroke(ink,thick+6);stroke(sleeve,thick);
+      if(metal){
+        oval(ex,ey,19,18,coat('mint',ey-19,37),ink,2.6);
+        oval(ex,ey,9,9,'#ffe39a',ink,2.4);
+        oval(ex,ey,3,3,ink);
+      }else{
+        place(ex,ey,0,1-curl*.68);
+        if(green){
+          oval(4,0,5,6,'#45986599');oval(9,-9,3,4,'#45986599');
+        }else{
+          line('M-11 2Q-11 12 -19 15','#fffbdc77',3.2);
+        }
+        end();
       }
+    }
+    if(part==='sleeve'){end();return;}
+    place(wx,wy,turn,1-.30*curl);
+    const r=metal?25:green?26:27;
+    const paw=coat(base,-32,58);
+    if(metal){
+      box(-24,3,48,24,10,coat('mint',4,22),ink,2.7);
+      for(let i=-1;i<=1;i++)box(i*15-7,-31+5*Math.abs(i),14,25,7,paw,ink,2.8);
+      box(-24,-14,48,33,13,paw,ink,3);
     }else{
-      line('M25 48Q19 64 24 89M29 103L32 116','#ffffba74',6);
-      if(green){oval(-28,69,10,13,'#548e6e88');oval(-13,86,6,7,'#548e6e88');}
-      else {path('M-42 67l10 -13l-3 17l15 -14l-7 23Z','#80411b28');}
+      const pawPath=green?
+        'M-19 16Q-23 12 -25 -4C-39 -22 -18 -33 -11 -17L-9 -13C-13 -39 13 -38 10 -14C22 -34 39 -14 25 -2Q22 12 18 18Q-2 30 -19 16Z':
+        'M-26 4C-32 -8 -25 -27 -12 -22C-9 -35 10 -35 12 -22C27 -26 33 -7 26 5C23 31 -22 30 -26 4Z';
+      path(pawPath,paw,ink,3.1);
+      line('M-7 -25Q-3 -30 3 -28','#fff7cf',2.6);
+    }
+    if(roll<1){
+      c.save();c.globalAlpha=1-roll;
+      if(metal)heart(c,0,1,10);
+      else{
+        oval(0,-2,r*.83,r*.75,green?'#c6ed86':type==='panda'?'#a15d45':'#ffe4b2');
+        place(0,-1,0,1.21);pads(type);end();
+      }
+      c.restore();
+    }
+    if(roll>0){
+      c.save();c.globalAlpha=roll;
+      line('M-12 -21L-10 -16M12 -21L10 -16',ink,2);
+      if(metal)oval(0,0,7,7,'#81dac7',ink,2);
+      else line('M-20 -10Q-22 -6 -20 -2','#fff7cd91',3.4);
+      c.restore();
     }
     end();end();
-    const a=(.38+close*.66+.05*sin(t*3+side))*-side;
-    place(x,y,a,side*scale,scale);
-    if(metal){
-      box(-47,5,94,39,14,coat('mint',5,44),ink);
-      for(let k=-1;k<=1;k++) box(k*31-14,-62+Math.abs(k)*13,29,56,14,coat('robot',-59,55),ink);
-      box(-47,-28,94,60,24,coat('robot',-27,63),ink);
-      heart(c,0,1,19);
-    }else {
-      const p=green?'M-38 27C-48 21 -45 1 -51 -17C-68 -39 -38 -60 -25 -35L-20 -23C-31 -70 24 -72 18 -27L22 -21C45 -65 69 -27 50 -7Q42 8 38 27':'M-39 28Q-53 11 -48 -10C-60 -36 -36 -57 -19 -44C-14 -66 17 -63 21 -42C48 -51 56 -20 47 -5Q48 20 37 28';
-      path(p,coat(base,-61,55),ink,3.2);
-      path('M-39 27Q0 21 37 27L35 32Q0 22 -38 31',fur[base][1]);
-      oval(0,0,43,37,green?'#c5eb74':(type==='panda'?'#935342':'#ffe1a8'));
-      place(0,1,0,2.34);pads(type);end();
-      line('M-12 -48Q-6 -56 4 -52M-41 -28Q-38 -36 -31 -36','#fffad6',3);
-      if(!green)line('M-20 -44L-18 -39M21 -42L20 -38','#a04a2c',2.5);
-    }
-    end();
   }
   function embrace(ctx,type,x,y,size,t,ship){
     set(ctx);place(x,y,0,size/200);
@@ -336,5 +363,5 @@ const Plush = (() => {
     line('M42 45Q47 40 52 41M42 51Q47 45 51 47',ink,1.35);end();
     end();
   }
-  return {draw,arm,heart,embrace};
+  return {draw,reach,heart,embrace};
 })();

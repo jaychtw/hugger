@@ -221,8 +221,8 @@ function showPanel(kind,focus){
  const toggle=key=>`<div class="setting"><span>${name(key)}</span><button data-do="${key}" class="cream" aria-label="${name(key)}" aria-pressed="${!!s[key]}">${name(s[key]?'on':'off')}</button></div>`;
  if(kind==='help'){
   html=`<div class="demo">${sprite('starship') }${icon('next')}${icon('heart')}${icon('next')}${sprite('bear')}</div>
-  <p>${say('Watch your friend slow down. When the heart appears, tap anywhere in the sky or press Space.','看著夥伴慢慢減速。愛心出現時，點一下天空或按空白鍵。')}</p>
-  <p>${say('You can also hold to stretch your arms wide, then release on the heart. The golden stripe in the side view marks the same moment.','也可以先按住張開雙臂，看到愛心再放開。側面小視窗裡的金色帶子就是擁抱的時機。')}</p>
+  <p>${say('Watch your friend float down between the raised paws. When the heart appears, tap the sky or press Space.','看著夥伴慢慢降落到雙臂之間。愛心出現時，點一下天空或按空白鍵。')}</p>
+  <p>${say('Hold to spread the hugger’s paws, then release on the heart. The golden stripe in the side view marks the same moment.','按住讓角色張開雙臂，看到愛心再放開。側面小視窗裡的金色帶子就是擁抱的時機。')}</p>
   <p>${say('Too soon or too late? Enjoy a tumble! Every round brings a new friend or sky a little closer.','太早或太晚都會一起笑著翻滾！多玩幾次就能解鎖新夥伴和天空。')}</p>
   <div class="row">${btn('yes','primary')}</div>`;
  }else if(kind==='photo'){

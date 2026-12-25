@@ -195,3 +195,15 @@ body.low *{animation:none!important;transition:none!important}
 
 button.assist[aria-pressed=false]{filter:grayscale(.65)}
 button.assist[aria-pressed=false]:after{content:"";position:absolute;width:74%;height:3px;background:#d83c25;rotate:-45deg;border-radius:5px}
+
+/* Leave the hugger's feet visible under the open arms on short screens. */
+@media (orientation:landscape){
+ .hint{bottom:calc(2.4dvh + env(safe-area-inset-bottom));font-size:clamp(15px,3.2dvh,30px)}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .hint{bottom:max(1.75dvh,env(safe-area-inset-bottom));font-size:clamp(13px,3.6dvh,19px);padding:.4em 1em .55em}
+}
+@media (max-height:630px) and (orientation:portrait){
+ .hint{bottom:calc(2.5dvh + env(safe-area-inset-bottom));font-size:min(16px,4.5vw)}
+ .readout{top:calc(var(--safe) + var(--round) + 5px);font-size:min(19px,5vw)}
+}

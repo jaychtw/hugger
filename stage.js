@@ -1,4 +1,4 @@
-// The assist view projects the same altitude sampled for the overhead camera.
+// The assist view projects the same altitude sampled for the front-facing camera.
 const Stage=(()=>{
   'use strict';
   const {sin,cos,PI,min,max}=Math, tau=PI*2;
@@ -57,20 +57,6 @@ const Stage=(()=>{
     }
     c.restore();
   }
-  function arms(c,w,h,id,t,open,close,palmX,palmY,far=0){
-    const k=min(w,h*1.21),r=k*(w<h?.242:.19)*(1-.13*close);
-    for(const side of [-1,1]){
-      const wave=(id==='frog'?1.6:id==='robot'?.45:1);
-      const dx=sin(t*2+side)*.008*wave;
-      const dy=sin(t*2.5+side*.7)*.012*wave;
-      const spread=min(w*(.325+.07*open),k*(.419+.07*open));
-      const X=mix(w/2+side*(spread+k*dx),palmX+side*r*.48,close);
-      const Y=mix(h*(.72+dy-.119*open+far),palmY+side*k*.011,close);
-      const base=w/2+side*min(w*.45,k*(.56-.13*close));
-      Plush.arm(c,id,base,h+r*.48,X,Y,r,side,close,t);
-    }
-  }
-
   function pair(c,hug,friend,x,y,s,t,kind,anim=1,low=false){
     const laugh=kind==='late'||kind==='early';
     const wobble=kind==='wobble';
@@ -125,60 +111,121 @@ const Stage=(()=>{
     Plush.draw(c,state.friend,off+width*.4*f.x,level-span*f.z,width*.45,state.low?0:sin(f.angle)*.15,0,'happy');
     c.restore();c.restore();
   }
+  // The observer stays below the catch. Two linked paws, a face and the
+  // approaching toy share one continuous view, even during the roll.
   function render(c,w,h,s,t){
     const {hug,friend,low,screen,result:kind,after}=s;
-    const T=low?0:t,k=min(w,h),cx=w/2,cy=h*.474;
+    const T=low?0:t,k=min(w,h),cx=w/2;
     c.clearRect(0,0,w,h);
     Breeze.draw(c,w,h,T,screen==='home',low);
-    if(screen==='home'){
-      if(w>h*.89)arms(c,w,h,hug,T,0,0,cx,cy,.125);
-      else for(const i of [-1,1])Plush.arm(c,hug,cx+i*w*.59,h+w*.16,cx+i*w*.439,h*.89+sin(T*2+i)*4,w*.245,i,.08,T);
-      return;
-    }
     if(screen!=='game')return;
-    const tumble=kind==='early'||kind==='late';
-    const fade=kind?smooth(.47,.83,after):0;
-    const f=Flight.sample(friend,s.elapsed);
-    const z=f.z;
+    const f=Flight.sample(friend,s.elapsed),z=f.z;
     const zone=!kind&&Flight.judge(friend,s.elapsed)==='grace';
-    const scale=k*(w<h?.813:.572);
-    const early=kind==='early',late=kind==='late';
-    const pull=kind?smooth(0,early?.27:.15,after):0;
-    const impulse=kind&&!low?sin(after*16)*Math.exp(-4*after):0;
-    const bob=low?0:impulse*(tumble?.095:.046)*k;
-    let size=mix(scale*(.245+.755*(1-z)**1.6),scale*(late?1.28:1.06),pull);
-    let x=cx+f.x*k*(1-pull);
-    let y=mix(cy-.237*h*z+f.y*k,cy+(late?.32:early?-.02:.027)*k,pull)+bob;
-    let a=low?0:f.angle*(early?1-smooth(.0,.24,after):1);
-    if(kind&&kind==='wobble')a+=impulse*.59;
-    if(early&&!low)a-=smooth(.2,.74,after)*2;
-    if(late&&!low)a+=smooth(.04,.59,after);
-    if(fade<1){
-      c.save();
-      c.globalAlpha=1-fade;
-      const mood=kind?(tumble?'oh':'snug'):friend==='dumpling'&&z>.21?'sleep':zone?'laugh':f.cue>.6?'oh':'happy';
-      glint(c,x,y,size*.73);
-      if(zone){
-        c.save();c.translate(x,y);c.rotate(T*.45);
-        for(let i=0;i<12;i++){
-          const a=i*tau/12;star(c,cos(a)*size*.535,sin(a)*size*.492,size*(.029+.009*sin(T*8+i)),'#fff7ae');
-        }c.restore();
+    const early=kind==='early',late=kind==='late',laugh=early||late;
+    const u=kind?after:0;
+    const grab=kind?smooth(0,early?.154:.176,u):0;
+    const gather=kind?smooth(early?.24:.074,laugh?.63:.56,u):0;
+    const impact=kind?max(0,u-(early?.238:.085)):0;
+    const spring=low?0:sin(impact*17)*Math.exp(-6*impact);
+    const sway=low?0:sin(T*2.6)*(laugh?.083:.055)*gather;
+    const tilt=kind==='wobble'&&!low?.52*sin(impact*11)*Math.exp(-3.2*impact):0;
+    const direction=early?-1:1;
+    const roll=laugh&&!low?direction*tau*smooth(.37,1.39,u):0;
+    const settle=sin(PI*gather);
+    const resultSize=min(h*.66,w*.96);
+    const heroSize=min(h*.43,w*.639);
+    const scale=min(h*.344,w*.481)*(friend==='kitten'?.93:1);
+    const ny=h*(w<h*.79?.68:.665),cy=h*.474;
+    const lift=heroSize*(.57+.076*s.open);
+    const approach=1-clamp(z);
+    // The landing point is just above the hugger's forehead. On very
+    // tall screens the open sky takes up the extra vertical distance.
+    const high=h*min(.295,(w<=h?.232:.20)+max(0,h/w-1)*.04);
+    const landing=ny-heroSize*.79;
+    const bob=sin(T*2.82)*heroSize*.009;
+    const cameraLift=low?0:resultSize*(spring*.044+settle*(laugh?-.048:.035));
+    const anchorY=cy+(low?0:gather*resultSize*(laugh?Math.abs(sin(8*T))*.025:sin(3*T)*.014));
+    const body=mix(heroSize,(laugh?.792:.84)*resultSize,gather);
+    const angle=mix(0,laugh?-direction*.61:.14,gather);
+    const drop=max(0,-z);
+    const preX=cx+f.x*k*.12-heroSize*.08*smooth(.09,.45,drop);
+    const preY=ny+bob-.02*heroSize*s.open;
+    const endX=cx-(laugh?direction*.138:.118)*resultSize;
+    const endY=anchorY+(laugh?.045:-.043)*resultSize;
+    const hx=mix(preX,endX,gather)-(laugh?0:grab*(1-gather)*heroSize*.20);
+    const hy=mix(preY,endY,gather)+cameraLift;
+    const destX=cx+(laugh?direction*.19:.158)*resultSize;
+    const destY=anchorY+(laugh?-.012:.103)*resultSize;
+    const aimX=cx+f.x*k+heroSize*.305*smooth(.09,.45,drop);
+    const aimY=mix(high,landing,approach)+f.y*k+drop*heroSize*.73;
+    const at=early?smooth(0,.238,u):grab;
+    let x=mix(aimX,cx+(late?.34:early?0:.048)*heroSize,at);
+    let y=mix(aimY,late?ny+heroSize*.09:ny-heroSize*(early?.837:.73),at);
+    x=mix(x,destX,gather);
+    y=mix(y,destY,gather)+cameraLift-(low||!early?0:k*.095*settle);
+    const size=mix(mix(scale*(.36+.64*approach**1.55),scale,at),
+      resultSize*(laugh?.618:.575),gather);
+    const spin=low?0:Math.atan2(sin(f.angle),cos(f.angle));
+    const a=mix(spin,low?0:laugh?direction*(early?.72:2.24):-.19,gather);
+    const mood=kind?(laugh?(u>.34?'laugh':'oh'):kind==='wobble'?'happy':'snug'):
+      friend==='dumpling'&&z>.21?'sleep':zone?'laugh':f.cue>.6?'oh':'happy';
+    const reaction=kind?mood:'watch';
+
+    c.save();
+    if(kind){
+      c.translate(cx,cy);c.rotate(roll+tilt+sway);c.translate(-cx,-cy);
+    }
+    glint(c,hx,hy,body*.79);
+    if(!kind)glint(c,x,y,size*.72);
+    if(zone){
+      c.save();c.translate(x,y);c.rotate(T*.45);
+      for(let i=0;i<12;i++){
+        const p=i*tau/12;
+        star(c,cos(p)*size*.525,sin(p)*size*.491,size*(.033+.01*sin(T*8+i)));
+      }c.restore();
+    }
+    const gaze=low||kind?0:max(-3.5,min(3.5,(x-hx)/k*16));
+    Plush.draw(c,hug,hx,hy,body,angle,T,reaction,1-spring*.065,true,gaze);
+    if(!kind)trail(c,friend,x,y,size,f,T);
+    const paw=(side,part)=>{
+        const flex=sin(T*3+side)*(hug==='frog'?4:2);
+        const spread=(hug==='frog'?105:99)+16*s.open;
+        const farX=spread+flex,farY=-200*lift/heroSize+flex;
+        // Convert the moving contact point to shoulder-local coordinates.
+        const offset=(side*(x-hx)+scale*(friend==='starship'?.282:.355))*200/body;
+        const level=(early?-116:late?20:-111);
+        const shutX=early?24:max(8,offset);
+        const reach=mix(farX,shutX,grab);
+        const raised=mix(farY,level,grab);
+        const holdX=side<0?-35:(friend==='starship'?96:110);
+        const end=side<0?62:45;
+        const scoop=smooth(0,1,gather);
+        const wx=mix(reach,laugh?72:holdX,scoop);
+        const wy=mix(raised,laugh?18:end,gather)+(laugh?0:21*settle);
+        const ex=mix(mix(83+6*s.open,82,grab),laugh?55:side<0?54:89,gather);
+        const ey=mix(-1+flex,side<0?38:24,gather);
+        const turn=mix(-.23-.12*s.open,-1.05,grab);
+        Plush.reach(c,hug,hx,hy,body,angle,side,{
+          wx,wy,ex,ey,turn:mix(turn,laugh?.72:side<0?-1.47:-1.99,gather),
+          roll:laugh?grab*(1-gather):grab, curl:gather
+        },part);
+    };
+    if(laugh){paw(-1);paw(1);}else paw(1,'sleeve');
+    Plush.draw(c,friend,x,y,size,a,T,mood,low?1:mix(f.stretch,1,gather)*(1-spring*.19));
+    if(!laugh){paw(-1);paw(1,'mitt');}
+    if(kind&&gather>.18){
+      const r=resultSize*smooth(.18,1,gather);
+      if(laugh){
+        Plush.heart(c,cx-.01*r,anchorY-.277*r,.066*r,-.23);
+        star(c,cx-.4*r,anchorY-.24*r,.037*r);
+        star(c,cx+.417*r,anchorY+.245*r,.036*r);
+      }else{
+        Plush.heart(c,cx+.26*r,anchorY-.267*r,.071*r,.2);
+        Plush.heart(c,cx+.38*r,anchorY-.178*r,.041*r,.36,'#ff9896');
       }
-      if(!kind)trail(c,friend,x,y,size,f,T);
-      const closing=kind?smooth(0,.178,after):0;
-      if(early)arms(c,w,h,hug,T,s.open,closing,cx,cy+.155*k+bob);
-      Plush.draw(c,friend,x,y,size,a,T,mood,low?1:f.stretch*(1-impulse*.26));
-      if(!early)arms(c,w,h,hug,T,s.open,closing,cx,cy+(late?.22:.16)*k+bob);
-      c.restore();
     }
-    if(fade>0){
-      c.save();c.globalAlpha=fade;
-      const radius=min(h*.677,w*.96)*(1+.11*(1-fade));
-      glint(c,cx,cy,radius*.71);
-      pair(c,hug,friend,cx,cy,radius,T,kind,smooth(.48,tumble?1.53:1.8,after),low);
-      c.restore();
-    }
-    if(kind)burst(c,cx,cy,k*.79,after-(early?.16:0),tumble,low);
+    c.restore();
+    if(kind)burst(c,cx,cy,k*.79,u-(early?.16:0),laugh,low);
     if(!kind&&s.assist)sideView(c,w,h,s,f,zone);
   }
   return {render,pair};
